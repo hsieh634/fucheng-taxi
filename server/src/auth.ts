@@ -41,7 +41,7 @@ export function normalizePhone(raw: string): string {
   return digits;
 }
 
-export async function requestOtp(rawPhone: string): Promise<{ phone: string }> {
+export async function requestOtp(rawPhone: string): Promise<{ phone: string; devCode?: string }> {
   const phone = normalizePhone(rawPhone);
   const recent = await one<{ n: number }>(
     pool,
@@ -58,6 +58,8 @@ export async function requestOtp(rawPhone: string): Promise<{ phone: string }> {
   const code = sixDigits();
   await pool.query(`INSERT INTO otp_codes (phone, code_hash, expires_at) VALUES ($1, $2, now() + interval '5 minutes')`, [phone, sha256(`${phone}:${code}`)]);
   await sms.send(phone, `【府城派車】您的驗證碼是 ${code}，5 分鐘內有效。請勿提供給他人。`);
+  // 只有「沒有接簡訊服務」且「不是正式環境」時，才把驗證碼回傳給畫面，方便測試
+  if (config.smsProvider === 'console' && !config.isProd) return { phone, devCode: code };
   return { phone };
 }
 

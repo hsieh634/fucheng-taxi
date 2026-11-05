@@ -12,6 +12,7 @@ export function PhoneLogin({ as, title, subtitle, onDone }: Props) {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
+  const [devCode, setDevCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
@@ -20,7 +21,8 @@ export function PhoneLogin({ as, title, subtitle, onDone }: Props) {
     setErr('');
     setBusy(true);
     try {
-      await api(null, 'POST', '/api/auth/otp', { phone });
+      const r = await api<{ devCode?: string }>(null, 'POST', '/api/auth/otp', { phone });
+      setDevCode(r.devCode ?? null);
       setSent(true);
     } catch (x: any) {
       setErr(x.message);
@@ -64,6 +66,7 @@ export function PhoneLogin({ as, title, subtitle, onDone }: Props) {
         ) : (
           <form className="stack" onSubmit={verify}>
             <p className="fine">驗證碼已傳到 {phone}</p>
+            {devCode && <p className="banner" style={{ borderRadius: 8 }}>測試模式（尚未接簡訊服務）：驗證碼是 <b className="mono">{devCode}</b></p>}
             <label className="field" htmlFor="login-code">
               <span>6 位數驗證碼</span>
               <input id="login-code" className="code-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required />
