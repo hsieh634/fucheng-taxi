@@ -23,6 +23,8 @@ export const config = {
     apiUrl: process.env.MITAKE_API_URL ?? 'https://smsapi.mitake.com.tw/api/mtk/SmSend',
   },
   googleMapsKey: process.env.GOOGLE_MAPS_API_KEY ?? '',
+  /** 測試期還沒接簡訊時，把驗證碼顯示在登入畫面。任何人都能用任何號碼登入，只能在封閉測試時打開 */
+  showOtpOnScreen: process.env.SHOW_OTP_ON_SCREEN === 'true',
   // 開發時程式在 server/src，編譯後在 server/dist/src，兩種位置都找得到前端檔案
   webDist:
     process.env.WEB_DIST ??

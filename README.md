@@ -114,7 +114,9 @@ docker compose exec app node server/dist/src/scripts/createAdmin.js 帳號 密�
 
 Caddy 會自動申請 HTTPS 憑證。手機的定位功能一定要在 HTTPS 下才能用。
 
-> 本專案的 Docker 映像檔第一階段（安裝套件與編譯）已在開發環境驗證；完整映像檔建置因 Docker Hub 流量限制未能在開發環境跑完，第一次部署時請確認 `docker compose up -d --build` 成功。
+> Docker 映像檔已實際建置並啟動驗證：自動建立資料表、提供網頁、建立後台帳號、後台登入皆正常。
+
+還沒接簡訊服務前，想先找幾位司機試用，可以在 `.env` 設 `SHOW_OTP_ON_SCREEN=true`，驗證碼會顯示在登入畫面。這個開關打開時任何人都能用任何號碼登入，只能在封閉測試時使用。
 
 ## 上線前檢查清單
 
