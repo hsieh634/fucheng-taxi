@@ -1,0 +1,10 @@
+{
+  "name": "府城派車",
+  "short_name": "府城派車",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f1f2ee",
+  "theme_color": "#1b2220",
+  "lang": "zh-Hant-TW",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

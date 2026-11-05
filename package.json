@@ -1,0 +1,13 @@
+{
+  "name": "fucheng-taxi",
+  "private": true,
+  "workspaces": ["server", "web"],
+  "scripts": {
+    "dev:server": "npm run dev -w server",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build -w web && npm run build -w server",
+    "test": "npm test -w server",
+    "migrate": "npm run migrate -w server",
+    "start": "npm start -w server"
+  }
+}

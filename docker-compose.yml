@@ -1,0 +1,64 @@
+# 一台主機就能跑起整套系統：資料庫 + 派車伺服器 + 自動 HTTPS
+# 使用方式見 README.md「部署到雲端主機」
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: taxi
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?請在 .env 設定 DB_PASSWORD}
+      POSTGRES_DB: taxi
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taxi"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://taxi:${DB_PASSWORD}@db:5432/taxi
+    expose:
+      - "3000"
+
+  # Caddy 自動申請 HTTPS 憑證（手機定位功能必須在 HTTPS 下才能用）
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?請在 .env 設定 DOMAIN}
+    command: caddy reverse-proxy --from ${DOMAIN} --to app:3000
+    volumes:
+      - caddy_data:/data
+    depends_on:
+      - app
+
+  # 每天凌晨備份資料庫，保留 30 天
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      PGPASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    entrypoint: >
+      sh -c 'while true; do
+        pg_dump -h db -U taxi taxi | gzip > /backups/taxi-$$(date +%F).sql.gz;
+        find /backups -name "*.sql.gz" -mtime +30 -delete;
+        sleep 86400;
+      done'
+
+volumes:
+  pgdata:
+  caddy_data:
