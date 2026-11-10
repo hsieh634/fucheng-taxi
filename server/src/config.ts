@@ -23,8 +23,16 @@ export const config = {
     apiUrl: process.env.MITAKE_API_URL ?? 'https://smsapi.mitake.com.tw/api/mtk/SmSend',
   },
   googleMapsKey: process.env.GOOGLE_MAPS_API_KEY ?? '',
+  /**
+   * 測試模式（只能在自己電腦或封閉測試時打開）：
+   * 驗證碼顯示在登入畫面、司機可以在地圖上手動設定位置（手機在沒有 HTTPS 的網址下無法定位）
+   */
+  testMode: process.env.TEST_MODE === 'true',
   /** 測試期還沒接簡訊時，把驗證碼顯示在登入畫面。任何人都能用任何號碼登入，只能在封閉測試時打開 */
-  showOtpOnScreen: process.env.SHOW_OTP_ON_SCREEN === 'true',
+  showOtpOnScreen: process.env.SHOW_OTP_ON_SCREEN === 'true' || process.env.TEST_MODE === 'true',
+  /** 第一次啟動時自動建立的後台帳號（已存在就不會改） */
+  adminUsername: process.env.ADMIN_USERNAME ?? '',
+  adminPassword: process.env.ADMIN_PASSWORD ?? '',
   // 開發時程式在 server/src，編譯後在 server/dist/src，兩種位置都找得到前端檔案
   webDist:
     process.env.WEB_DIST ??

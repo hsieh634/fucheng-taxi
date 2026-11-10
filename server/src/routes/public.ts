@@ -22,6 +22,7 @@ export async function publicRoutes(app: FastifyInstance) {
       supportPhone: s.supportPhone,
       mapsSearch: Boolean(config.googleMapsKey),
       smsLive: config.smsProvider !== 'console',
+      testMode: config.testMode,
     };
   });
 

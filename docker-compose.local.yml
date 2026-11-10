@@ -1,0 +1,36 @@
+# 在自己電腦測試用：資料庫 + 派車系統，開在 http://localhost:3000
+# Windows 雙擊「啟動-Windows.bat」，Mac 雙擊「啟動-Mac.command」
+# 這個設定開了測試模式，不能拿來正式營運（正式營運用 docker-compose.yml）
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: taxi
+      POSTGRES_PASSWORD: taxi-local
+      POSTGRES_DB: taxi
+    volumes:
+      - pgdata-local:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taxi"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://taxi:taxi-local@db:5432/taxi
+      JWT_SECRET: local-test-only-secret-not-for-production-use
+      TEST_MODE: "true"
+      SMS_PROVIDER: console
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: admin-123456
+
+volumes:
+  pgdata-local:

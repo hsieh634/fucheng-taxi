@@ -46,7 +46,30 @@ web/                  前端（React、Leaflet 地圖）
   src/pages/admin/        後台
 ```
 
-## 在自己電腦上跑起來
+## 在自己電腦上試用（不用寫程式）
+
+1. 安裝 [Docker Desktop](https://www.docker.com/products/docker-desktop/)，安裝後打開它，等畫面顯示 Engine running。
+2. 在 GitHub 這個頁面按綠色的 **Code** → **Download ZIP**，解壓縮。
+3. 進到解壓縮後的資料夾：
+   - Windows：雙擊 `start-windows.bat`
+   - Mac：雙擊 `start-mac.command`（如果跳出「無法打開」，按右鍵 → 打開）
+4. 第一次大約等 3 到 10 分鐘，完成後瀏覽器會自動打開 http://localhost:3000 。
+
+| 網址 | 用途 | 帳號 |
+| --- | --- | --- |
+| http://localhost:3000/admin | 後台 | 帳號 `admin`，密碼 `admin-123456` |
+| http://localhost:3000/driver | 司機 | 輸入任何手機號碼，驗證碼會直接顯示在畫面上 |
+| http://localhost:3000/ride | 乘客 | 同上 |
+
+同一台電腦的瀏覽器可以同時開這三個網址，一個人就能扮演乘客、司機、客服。
+
+**用手機測試**：手機和電腦連同一個 Wi-Fi，用啟動視窗上顯示的位址開啟（例如 `http://192.168.1.23:3000/driver`）。因為不是 HTTPS 網址，手機無法定位：司機請點地圖設定自己的位置，乘客請從常用地點或地圖上選上車點。
+
+**停止**：雙擊 `stop-windows.bat` 或 `stop-mac.command`。資料會保留，下次啟動接著用。
+
+> 本機版開了「測試模式」：任何人都能用任何手機號碼登入，司機可以手動設定位置。只能在自己電腦測試，不能拿來正式營運。
+
+## 開發者：不用 Docker 直接跑
 
 需要 Node.js 22 和 PostgreSQL 16。
 

@@ -37,6 +37,14 @@ export default function Driver() {
   const [gpsErr, setGpsErr] = useState('');
   const toast = useToast();
   const audio = useRef<AudioContext | null>(null);
+  const [testMode, setTestMode] = useState(false);
+  const manual = useRef(false);
+  const posRef = useRef<LatLng | null>(null);
+  posRef.current = pos;
+
+  useEffect(() => {
+    api<{ testMode?: boolean }>(null, 'GET', '/api/config').then((c) => setTestMode(Boolean(c.testMode))).catch(() => {});
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -105,29 +113,60 @@ export default function Driver() {
 
   // 定位：上線或有進行中訂單時持續回傳
   const lastSent = useRef(0);
+  const sendLocation = useCallback(
+    (here: LatLng, heading: number | null = null) => {
+      const payload = { ...here, heading };
+      if (socket.current?.connected) socket.current.emit('location', payload);
+      else api('driver', 'POST', '/api/driver/location', payload).catch(() => {});
+    },
+    [socket],
+  );
+
   useEffect(() => {
     if (!tracking) return;
     if (!navigator.geolocation) {
-      setGpsErr('這支手機不支援定位，無法接單');
+      setGpsErr(testMode ? '' : '這支手機不支援定位，無法接單');
       return;
     }
     const id = navigator.geolocation.watchPosition(
       (p) => {
+        if (manual.current) return; // 測試模式下手動設定的位置優先
         setGpsErr('');
         const here = { lat: p.coords.latitude, lng: p.coords.longitude };
         setPos(here);
         const now = Date.now();
         if (now - lastSent.current < 4000) return;
         lastSent.current = now;
-        const payload = { ...here, heading: Number.isFinite(p.coords.heading) ? p.coords.heading : null };
-        if (socket.current?.connected) socket.current.emit('location', payload);
-        else api('driver', 'POST', '/api/driver/location', payload).catch(() => {});
+        sendLocation(here, Number.isFinite(p.coords.heading) ? p.coords.heading : null);
       },
-      (e) => setGpsErr(e.code === 1 ? '請允許瀏覽器使用定位，否則收不到訂單' : '定位訊號不穩定'),
+      (e) => {
+        if (manual.current) return;
+        setGpsErr(e.code === 1 ? '請允許瀏覽器使用定位，否則收不到訂單' : '定位訊號不穩定');
+      },
       { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 },
     );
     return () => navigator.geolocation.clearWatch(id);
-  }, [tracking, socket]);
+  }, [tracking, sendLocation, testMode]);
+
+  // 手動位置不會自己更新，每 30 秒重送一次，避免被系統當成「定位過舊」而收不到單
+  useEffect(() => {
+    if (!tracking || !testMode) return;
+    if (manual.current && posRef.current) sendLocation(posRef.current); // 剛上線時馬上送一次
+    const t = window.setInterval(() => {
+      if (manual.current && posRef.current) sendLocation(posRef.current);
+    }, 30000);
+    return () => window.clearInterval(t);
+  }, [tracking, testMode, sendLocation]);
+
+  const setManualPosition = useCallback(
+    (p: LatLng) => {
+      manual.current = true;
+      setPos(p);
+      setGpsErr('');
+      sendLocation(p);
+    },
+    [sendLocation],
+  );
 
   // 上線時保持螢幕常亮
   useEffect(() => {
@@ -208,7 +247,7 @@ export default function Driver() {
             <button className="btn" onClick={() => setTab('profile')}>查看或修改資料</button>
           </div>
         ) : (
-          <Work state={state} pos={pos} setState={setState} toast={toast.show} />
+          <Work state={state} pos={pos} setState={setState} toast={toast.show} onMapClick={testMode ? setManualPosition : undefined} />
         )
       ) : (
         <DriverHistory />
@@ -223,7 +262,7 @@ export default function Driver() {
   );
 }
 
-function Work({ state, pos, setState, toast }: { state: State; pos: LatLng | null; setState: (fn: (s: State | null) => State | null) => void; toast: (t: string) => void }) {
+function Work({ state, pos, setState, toast, onMapClick }: { state: State; pos: LatLng | null; setState: (fn: (s: State | null) => State | null) => void; toast: (t: string) => void; onMapClick?: (p: LatLng) => void }) {
   const [now, setNow] = useState(Date.now());
   const [busy, setBusy] = useState(false);
   const [fare, setFare] = useState('');
@@ -357,7 +396,10 @@ function Work({ state, pos, setState, toast }: { state: State; pos: LatLng | nul
 
   return (
     <div className="app-body">
-      <div className="app-map"><MapView center={pos ?? DEFAULT_CENTER} markers={markers} fitKey={fitKey} /></div>
+      <div className="app-map">
+        <MapView center={pos ?? DEFAULT_CENTER} markers={markers} fitKey={fitKey} onMapClick={onMapClick} />
+        {onMapClick && <div className="map-hint">{pos ? '測試模式：點地圖可移動位置' : '測試模式：請點地圖設定位置'}</div>}
+      </div>
       <div className="sheet">{sheet}</div>
     </div>
   );
