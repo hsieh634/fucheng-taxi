@@ -2,6 +2,7 @@ import { buildApp } from './app.js';
 import { config } from './config.js';
 import { pool } from './db.js';
 import { hashPassword } from './lib/crypto.js';
+import { startCleanup, stopCleanup } from './cleanup.js';
 import { startDispatcher, stopDispatcher } from './dispatch.js';
 import { migrate } from './migrate.js';
 import { attachRealtime } from './realtime.js';
@@ -12,7 +13,13 @@ const app = await buildApp({ logger: config.isProd });
 const io = attachRealtime(app.server);
 await app.listen({ port: config.port, host: config.host });
 startDispatcher(config.sweepIntervalMs);
+startCleanup();
 console.log(`府城派車伺服器已啟動：http://localhost:${config.port}`);
+console.log(
+  config.locationLogRetentionDays > 0
+    ? `司機定位紀錄保存 ${config.locationLogRetentionDays} 天，超過自動刪除`
+    : '司機定位紀錄永久保存（LOCATION_LOG_RETENTION_DAYS=0）',
+);
 if (config.smsProvider === 'console') console.log('簡訊目前是開發模式：驗證碼會印在這個視窗，不會真的寄出');
 if (config.testMode) console.log('⚠ 測試模式已開啟：驗證碼會顯示在登入畫面，司機可手動設定位置。正式營運前請關閉');
 
@@ -35,6 +42,7 @@ async function ensureAdmin() {
 async function shutdown() {
   console.log('關閉中…');
   stopDispatcher();
+  stopCleanup();
   io.close();
   await app.close();
   await pool.end();
