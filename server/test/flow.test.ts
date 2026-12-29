@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { purgeOldLocationLogs } from '../src/cleanup.js';
 import { pool } from '../src/db.js';
 import { step, sweep } from '../src/dispatch.js';
 import { commissionFor, estimateFare } from '../src/fare.js';
@@ -256,6 +257,32 @@ describe('完整行程', () => {
     expect(events.some((e) => e.to === p.id && e.event === 'driver:location')).toBe(true);
     const logs = await pool.query('SELECT count(*)::int AS n FROM location_logs WHERE driver_id = $1', [d.id]);
     expect(logs.rows[0].n).toBeGreaterThan(0);
+  });
+});
+
+describe('清除舊定位紀錄', () => {
+  it('超過保存天數的才刪，分批刪到完；0 天表示永久保存', async () => {
+    const d = await login('driver');
+    const insert = (daysAgo: number, n: number) =>
+      pool.query(
+        `INSERT INTO location_logs (driver_id, occupied, lat, lng, recorded_at)
+         SELECT $1, false, $2, $3, now() - make_interval(days => $4::int) FROM generate_series(1, $5)`,
+        [d.id, STATION.lat, STATION.lng, daysAgo, n],
+      );
+    await insert(400, 7);
+    await insert(200, 3);
+    await insert(0, 2);
+    const count = async () => (await pool.query('SELECT count(*)::int AS n FROM location_logs WHERE driver_id = $1', [d.id])).rows[0].n;
+
+    expect(await purgeOldLocationLogs(0)).toBe(0);
+    expect(await count()).toBe(12);
+
+    // 每批 3 筆，7 筆要分三批
+    expect(await purgeOldLocationLogs(365, 3)).toBe(7);
+    expect(await count()).toBe(5);
+
+    expect(await purgeOldLocationLogs(30)).toBe(3);
+    expect(await count()).toBe(2);
   });
 });
 

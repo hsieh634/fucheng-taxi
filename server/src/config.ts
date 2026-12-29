@@ -6,6 +6,14 @@ function env(name: string, fallback?: string): string {
   return v;
 }
 
+function nonNegativeInt(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === '') return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0) throw new Error(`環境變數 ${name} 要是 0 或正整數`);
+  return n;
+}
+
 const nodeEnv = process.env.NODE_ENV ?? 'development';
 
 export const config = {
@@ -41,6 +49,8 @@ export const config = {
       .find((p) => existsSync(p)) ??
     '',
   sweepIntervalMs: Number(process.env.SWEEP_INTERVAL_MS ?? 1000),
+  /** 司機定位紀錄保存天數，超過自動刪除。0 = 永久保存 */
+  locationLogRetentionDays: nonNegativeInt('LOCATION_LOG_RETENTION_DAYS', 365),
 };
 
 if (config.isProd && config.jwtSecret.length < 32) {

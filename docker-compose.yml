@@ -42,7 +42,8 @@ services:
     depends_on:
       - app
 
-  # 每天凌晨備份資料庫，保留 30 天
+  # 每天備份資料庫：backups/daily 保留最近 7 天，backups/weekly 每週留一份、保留 4 週
+  # 備份成功才會存檔，失敗不會留下壞掉的檔案
   backup:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -53,9 +54,17 @@ services:
     volumes:
       - ./backups:/backups
     entrypoint: >
-      sh -c 'while true; do
-        pg_dump -h db -U taxi taxi | gzip > /backups/taxi-$$(date +%F).sql.gz;
-        find /backups -name "*.sql.gz" -mtime +30 -delete;
+      sh -c 'set -o pipefail; mkdir -p /backups/daily /backups/weekly; while true; do
+        f=/backups/daily/taxi-$$(date +%F).sql.gz;
+        if pg_dump -h db -U taxi taxi | gzip > "$$f.tmp"; then
+          mv "$$f.tmp" "$$f";
+          if [ -z "$$(find /backups/weekly -name "*.sql.gz" -mtime -7)" ]; then cp "$$f" /backups/weekly/; fi;
+        else
+          rm -f "$$f.tmp"; echo "備份失敗，1 小時後重試"; sleep 3600; continue;
+        fi;
+        find /backups/daily -name "*.sql.gz" -mtime +6 -delete;
+        find /backups/weekly -name "*.sql.gz" -mtime +27 -delete;
+        find /backups -maxdepth 1 -name "*.sql.gz" -mtime +30 -delete;
         sleep 86400;
       done'
 
